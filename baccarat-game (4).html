@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>바카라</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    background: radial-gradient(circle at 50% 0%, #0b3d2e, #04140f 80%);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: #f1f5ee;
+    overflow-x: hidden;
+  }
+  #app {
+    max-width: 480px;
+    margin: 0 auto;
+    padding: env(safe-area-inset-top, 14px) 14px 24px;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+  h1 {
+    text-align: center;
+    font-size: clamp(20px, 6vw, 26px);
+    margin: 4px 0 2px;
+    color: #ffd166;
+    letter-spacing: 2px;
+  }
+  .subtitle { text-align:center; font-size:12px; color:#9fd8bb; margin-bottom:10px; }
+
+  .topbar {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+  .pill {
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 14px;
+    padding: 8px 16px;
+    text-align: center;
+    min-width: 90px;
+  }
+  .pill b { display:block; font-size:18px; color:#ffd166; }
+  .pill span { font-size: 11px; color: #cfe9db; }
+
+  .table {
+    background: linear-gradient(160deg, #14532d, #0a2e1c);
+    border: 2px solid #2e7d4f;
+    border-radius: 20px;
+    padding: 16px 12px 20px;
+    box-shadow: inset 0 0 30px rgba(0,0,0,0.4), 0 8px 18px rgba(0,0,0,0.4);
+    margin-bottom: 14px;
+  }
+
+  .hands {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .hand-box {
+    flex: 1;
+    text-align: center;
+  }
+  .hand-label {
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 6px;
+    color: #ffe066;
+  }
+  .cards {
+    display: flex;
+    justify-content: center;
+    gap: 4px;
+    min-height: 74px;
+    flex-wrap: wrap;
+  }
+  .card {
+    width: 44px;
+    height: 62px;
+    background: #fdfdfb;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 16px;
+    box-shadow: 0 3px 6px rgba(0,0,0,0.4);
+    position: relative;
+    animation: dealIn 0.35s ease;
+    flex-shrink: 0;
+  }
+  .card.red { color: #d00000; }
+  .card.black { color: #1b1b1b; }
+  @keyframes dealIn {
+    from { transform: translateY(-30px) scale(0.7); opacity: 0; }
+    to { transform: translateY(0) scale(1); opacity: 1; }
+  }
+  .hand-total {
+    margin-top: 6px;
+    font-size: 22px;
+    font-weight: 700;
+    color: #fff;
+    min-height: 28px;
+  }
+
+  .result-banner {
+    text-align: center;
+    font-size: 16px;
+    font-weight: 700;
+    min-height: 24px;
+    color: #ffd166;
+    margin-top: 4px;
+  }
+
+  .bet-areas {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0,1fr));
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .bet-area {
+    background: rgba(255,255,255,0.06);
+    border: 2px solid rgba(255,255,255,0.15);
+    border-radius: 14px;
+    padding: 10px 6px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .bet-area.active {
+    border-color: #ffd166;
+    background: rgba(255,209,102,0.12);
+  }
+  .bet-area .label { font-size: 13px; font-weight: 600; margin-bottom: 2px; }
+  .bet-area .payout { font-size: 10px; color: #9fd8bb; margin-bottom: 6px; }
+  .bet-area .amount { font-size: 16px; font-weight: 700; color: #ffd166; }
+
+  .chip-row {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+  .chip {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    border: 3px dashed rgba(255,255,255,0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    color: #1b1b1b;
+    box-shadow: 0 3px 6px rgba(0,0,0,0.4);
+    transition: transform 0.1s;
+  }
+  .chip:active { transform: scale(0.92); }
+  .chip[data-val="10"] { background: #e9ecef; }
+  .chip[data-val="50"] { background: #74c69d; }
+  .chip[data-val="100"] { background: #4d96ff; color:#fff; }
+  .chip[data-val="500"] { background: #d62828; color:#fff; }
+  .chip[data-val="1000"] { background: #2b2d42; color:#ffd166; }
+  .chip[data-val="5000"] { background: #7b2cbf; color:#fff; }
+  .chip[data-val="10000"] { background: #ff9f1c; color:#1b1b1b; }
+
+  .action-row {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    margin-bottom: 6px;
+    flex-wrap: wrap;
+  }
+  button {
+    appearance: none;
+    border: none;
+    border-radius: 999px;
+    padding: 13px 24px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+    transition: transform 0.1s, opacity 0.15s;
+  }
+  button:active { transform: scale(0.95); }
+  button:disabled { opacity: 0.4; cursor: default; transform:none; }
+  .btn-deal { background: #ffd166; color: #40310a; }
+  .btn-clear { background: rgba(255,255,255,0.12); color: #f1f5ee; border: 1px solid rgba(255,255,255,0.25); }
+  .btn-reset { background: rgba(255,255,255,0.08); color: #f1f5ee; border: 1px solid rgba(255,255,255,0.2); font-size: 12px; padding: 8px 16px; }
+
+  .bottom-row { text-align:center; margin-top: 4px; }
+
+  .history-box {
+    margin-top: 16px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 14px;
+    padding: 10px 12px;
+  }
+  .history-title {
+    font-size: 12px;
+    color: #9fd8bb;
+    margin-bottom: 8px;
+    font-weight: 600;
+  }
+  .history-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 220px;
+    overflow-y: auto;
+  }
+  .history-empty {
+    font-size: 12px;
+    color: rgba(255,255,255,0.35);
+    text-align: center;
+    padding: 8px 0;
+  }
+  .history-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12px;
+    background: rgba(255,255,255,0.04);
+    border-radius: 10px;
+    padding: 7px 10px;
+  }
+  .history-item .h-round { color: rgba(255,255,255,0.45); min-width: 34px; }
+  .history-item .h-outcome { font-weight: 700; flex: 1; text-align: left; }
+  .history-item .h-outcome.player { color: #4d96ff; }
+  .history-item .h-outcome.banker { color: #ff6b6b; }
+  .history-item .h-outcome.tie { color: #ffd166; }
+  .history-item .h-cards { color: rgba(255,255,255,0.55); font-size: 11px; min-width: 70px; text-align:center; }
+  .history-item .h-net { font-weight: 700; min-width: 64px; text-align: right; }
+  .history-item .h-net.win { color: #74c69d; }
+  .history-item .h-net.lose { color: #ff6b6b; }
+  .history-item .h-net.push { color: rgba(255,255,255,0.5); }
+
+  footer {
+    text-align: center;
+    font-size: 11px;
+    color: rgba(255,255,255,0.35);
+    margin-top: 14px;
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <h1>♠ 바카라 ♥</h1>
+  <div class="subtitle">플레이어와 뱅커 중 카드 합이 9에 가까운 쪽을 맞춰보세요</div>
+
+  <div class="topbar">
+    <div class="pill"><b id="balance">10,000</b><span>보유 자금</span></div>
+    <div class="pill"><b id="totalBet">0</b><span>총 베팅액</span></div>
+    <div class="pill"><b id="roundNum">0</b><span>라운드</span></div>
+  </div>
+
+  <div class="table">
+    <div class="hands">
+      <div class="hand-box">
+        <div class="hand-label">플레이어</div>
+        <div class="cards" id="playerCards"></div>
+        <div class="hand-total" id="playerTotal">-</div>
+      </div>
+      <div class="hand-box">
+        <div class="hand-label">뱅커</div>
+        <div class="cards" id="bankerCards"></div>
+        <div class="hand-total" id="bankerTotal">-</div>
+      </div>
+    </div>
+    <div class="result-banner" id="resultBanner">베팅 후 딜 버튼을 눌러주세요</div>
+  </div>
+
+  <div class="bet-areas" id="betAreas">
+    <div class="bet-area" data-bet="player">
+      <div class="label">플레이어</div>
+      <div class="payout">1배 지급</div>
+      <div class="amount" id="betPlayerAmt">0</div>
+    </div>
+    <div class="bet-area" data-bet="tie">
+      <div class="label">타이</div>
+      <div class="payout">8배 지급</div>
+      <div class="amount" id="betTieAmt">0</div>
+    </div>
+    <div class="bet-area" data-bet="banker">
+      <div class="label">뱅커</div>
+      <div class="payout">0.95배 지급</div>
+      <div class="amount" id="betBankerAmt">0</div>
+    </div>
+  </div>
+
+  <div class="chip-row" id="chipRow">
+    <div class="chip" data-val="10">10</div>
+    <div class="chip" data-val="50">50</div>
+    <div class="chip" data-val="100">100</div>
+    <div class="chip" data-val="500">500</div>
+    <div class="chip" data-val="1000">1K</div>
+    <div class="chip" data-val="5000">5K</div>
+    <div class="chip" data-val="10000">10K</div>
+  </div>
+
+  <div class="action-row">
+    <button class="btn-clear" id="clearBtn">베팅 취소</button>
+    <button class="btn-deal" id="dealBtn">딜! (카드 받기)</button>
+  </div>
+
+  <div class="bottom-row">
+    <button class="btn-reset" id="resetMoneyBtn">자금 초기화 (10,000)</button>
+  </div>
+
+  <div class="history-box">
+    <div class="history-title">최근 기록</div>
+    <div class="history-list" id="historyList"></div>
+  </div>
+
+  <footer>칩을 눌러 베팅 영역에 추가하고, 딜 버튼으로 승부를 확인하세요. 가상 머니로 진행되는 게임입니다.</footer>
+</div>
+
+<script>
+(function(){
+  const balanceEl = document.getElementById('balance');
+  const totalBetEl = document.getElementById('totalBet');
+  const roundNumEl = document.getElementById('roundNum');
+  const playerCardsEl = document.getElementById('playerCards');
+  const bankerCardsEl = document.getElementById('bankerCards');
+  const playerTotalEl = document.getElementById('playerTotal');
+  const bankerTotalEl = document.getElementById('bankerTotal');
+  const resultBanner = document.getElementById('resultBanner');
+  const betAreas = document.getElementById('betAreas');
+  const chipRow = document.getElementById('chipRow');
+  const dealBtn = document.getElementById('dealBtn');
+  const clearBtn = document.getElementById('clearBtn');
+  const resetMoneyBtn = document.getElementById('resetMoneyBtn');
+  const historyList = document.getElementById('historyList');
+
+  const betAmountEls = {
+    player: document.getElementById('betPlayerAmt'),
+    tie: document.getElementById('betTieAmt'),
+    banker: document.getElementById('betBankerAmt'),
+  };
+
+  let state = {
+    balance: 10000,
+    round: 0,
+    bets: { player: 0, tie: 0, banker: 0 },
+    selectedChip: 10,
+    busy: false,
+    history: []
+  };
+
+  const SUITS = [
+    { s: '♠', color: 'black' },
+    { s: '♥', color: 'red' },
+    { s: '♦', color: 'red' },
+    { s: '♣', color: 'black' }
+  ];
+  const RANKS = ['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+
+  function cardValue(rank){
+    if(rank === 'A') return 1;
+    if(['10','J','Q','K'].includes(rank)) return 0;
+    return parseInt(rank, 10);
+  }
+
+  function buildShoe(){
+    const shoe = [];
+    for(let d=0; d<6; d++){ // 6-deck shoe
+      for(const suit of SUITS){
+        for(const rank of RANKS){
+          shoe.push({ rank, suit: suit.s, color: suit.color });
+        }
+      }
+    }
+    // shuffle
+    for(let i = shoe.length - 1; i > 0; i--){
+      const j = Math.floor(Math.random() * (i+1));
+      [shoe[i], shoe[j]] = [shoe[j], shoe[i]];
+    }
+    return shoe;
+  }
+  let shoe = buildShoe();
+
+  function drawCard(){
+    if(shoe.length < 10) shoe = buildShoe();
+    return shoe.pop();
+  }
+
+  function fmt(n){ return n.toLocaleString('ko-KR'); }
+
+  function updateTopbar(){
+    balanceEl.textContent = fmt(state.balance);
+    const total = state.bets.player + state.bets.tie + state.bets.banker;
+    totalBetEl.textContent = fmt(total);
+    roundNumEl.textContent = state.round;
+  }
+
+  function updateBetDisplay(){
+    betAmountEls.player.textContent = fmt(state.bets.player);
+    betAmountEls.tie.textContent = fmt(state.bets.tie);
+    betAmountEls.banker.textContent = fmt(state.bets.banker);
+    betAreas.querySelectorAll('.bet-area').forEach(el => {
+      const key = el.dataset.bet;
+      el.classList.toggle('active', state.bets[key] > 0);
+    });
+    updateTopbar();
+  }
+
+  function renderCardEl(card){
+    const div = document.createElement('div');
+    div.className = 'card ' + card.color;
+    div.textContent = card.rank + card.suit;
+    return div;
+  }
+
+  function handTotal(cards){
+    const sum = cards.reduce((a,c) => a + cardValue(c.rank), 0);
+    return sum % 10;
+  }
+
+  betAreas.addEventListener('click', (e) => {
+    if(state.busy) return;
+    const area = e.target.closest('.bet-area');
+    if(!area) return;
+    const key = area.dataset.bet;
+    const chip = state.selectedChip;
+    const currentTotal = state.bets.player + state.bets.tie + state.bets.banker;
+    if(currentTotal + chip > state.balance){
+      flashMessage('자금이 부족합니다');
+      return;
+    }
+    state.bets[key] += chip;
+    updateBetDisplay();
+  });
+
+  chipRow.addEventListener('click', (e) => {
+    const chip = e.target.closest('.chip');
+    if(!chip) return;
+    state.selectedChip = parseInt(chip.dataset.val, 10);
+    chipRow.querySelectorAll('.chip').forEach(c => c.style.outline = '');
+    chip.style.outline = '3px solid #ffd166';
+  });
+  // default select first chip visually
+  chipRow.querySelector('.chip[data-val="10"]').style.outline = '3px solid #ffd166';
+
+  clearBtn.addEventListener('click', () => {
+    if(state.busy) return;
+    state.bets = { player: 0, tie: 0, banker: 0 };
+    updateBetDisplay();
+    flashMessage('베팅이 취소되었습니다');
+  });
+
+  resetMoneyBtn.addEventListener('click', () => {
+    if(state.busy) return;
+    state.balance = 10000;
+    state.bets = { player: 0, tie: 0, banker: 0 };
+    state.round = 0;
+    state.history = [];
+    updateBetDisplay();
+    renderHistory();
+    flashMessage('자금이 초기화되었습니다');
+    playerCardsEl.innerHTML = '';
+    bankerCardsEl.innerHTML = '';
+    playerTotalEl.textContent = '-';
+    bankerTotalEl.textContent = '-';
+  });
+
+  function flashMessage(text){
+    resultBanner.textContent = text;
+  }
+
+  function wait(ms){ return new Promise(r => setTimeout(r, ms)); }
+
+  async function dealRound(){
+    const totalBet = state.bets.player + state.bets.tie + state.bets.banker;
+    if(totalBet <= 0){
+      flashMessage('먼저 베팅을 해주세요');
+      return;
+    }
+    if(state.busy) return;
+    state.busy = true;
+    dealBtn.disabled = true;
+    clearBtn.disabled = true;
+    betAreas.style.pointerEvents = 'none';
+
+    playerCardsEl.innerHTML = '';
+    bankerCardsEl.innerHTML = '';
+    playerTotalEl.textContent = '-';
+    bankerTotalEl.textContent = '-';
+    flashMessage('카드를 나눠주는 중...');
+
+    const player = [drawCard(), drawCard()];
+    const banker = [drawCard(), drawCard()];
+
+    // deal animation player card 1
+    playerCardsEl.appendChild(renderCardEl(player[0]));
+    await wait(300);
+    bankerCardsEl.appendChild(renderCardEl(banker[0]));
+    await wait(300);
+    playerCardsEl.appendChild(renderCardEl(player[1]));
+    await wait(300);
+    bankerCardsEl.appendChild(renderCardEl(banker[1]));
+    await wait(300);
+
+    let pTotal = handTotal(player);
+    let bTotal = handTotal(banker);
+    playerTotalEl.textContent = pTotal;
+    bankerTotalEl.textContent = bTotal;
+
+    const naturalWin = pTotal >= 8 || bTotal >= 8;
+
+    if(!naturalWin){
+      // Player third-card rule
+      let playerThird = null;
+      if(pTotal <= 5){
+        playerThird = drawCard();
+        player.push(playerThird);
+        playerCardsEl.appendChild(renderCardEl(playerThird));
+        await wait(400);
+        pTotal = handTotal(player);
+        playerTotalEl.textContent = pTotal;
+      }
+
+      // Banker third-card rule
+      let bankerDraws = false;
+      if(playerThird === null){
+        // player stood (had 6 or 7)
+        bankerDraws = bTotal <= 5;
+      } else {
+        const pv = cardValue(playerThird.rank);
+        if(bTotal <= 2) bankerDraws = true;
+        else if(bTotal === 3) bankerDraws = pv !== 8;
+        else if(bTotal === 4) bankerDraws = [2,3,4,5,6,7].includes(pv);
+        else if(bTotal === 5) bankerDraws = [4,5,6,7].includes(pv);
+        else if(bTotal === 6) bankerDraws = [6,7].includes(pv);
+        else bankerDraws = false;
+      }
+
+      if(bankerDraws){
+        const bankerThird = drawCard();
+        banker.push(bankerThird);
+        bankerCardsEl.appendChild(renderCardEl(bankerThird));
+        await wait(400);
+        bTotal = handTotal(banker);
+        bankerTotalEl.textContent = bTotal;
+      }
+    }
+
+    await wait(300);
+    resolveRound(pTotal, bTotal, player, banker);
+  }
+
+  function resolveRound(pTotal, bTotal, playerCards, bankerCards){
+    state.round += 1;
+    let outcome; // 'player' | 'banker' | 'tie'
+    if(pTotal > bTotal) outcome = 'player';
+    else if(bTotal > pTotal) outcome = 'banker';
+    else outcome = 'tie';
+
+    const betsSnapshot = { ...state.bets };
+    let winnings = 0;
+    let totalStaked = betsSnapshot.player + betsSnapshot.tie + betsSnapshot.banker;
+
+    if(outcome === 'player'){
+      winnings += betsSnapshot.player * 2;
+    } else if(outcome === 'banker'){
+      winnings += betsSnapshot.banker * 1.95;
+    } else if(outcome === 'tie'){
+      winnings += betsSnapshot.tie * 9;
+    }
+
+    winnings = Math.round(winnings);
+    const net = winnings - totalStaked;
+    state.balance = state.balance - totalStaked + winnings;
+
+    const labelMap = { player: '플레이어 승리!', banker: '뱅커 승리!', tie: '타이(무승부)!' };
+    let resultText = labelMap[outcome];
+    if(winnings > 0){
+      resultText += ` +${fmt(net)} 순이익`;
+    } else if(totalStaked > 0){
+      resultText += ' 베팅 실패';
+    }
+    resultBanner.textContent = resultText;
+
+    state.history.unshift({
+      round: state.round,
+      outcome,
+      pTotal, bTotal,
+      staked: totalStaked,
+      net
+    });
+    if(state.history.length > 20) state.history.pop();
+    renderHistory();
+
+    state.bets = { player: 0, tie: 0, banker: 0 };
+    updateBetDisplay();
+
+    state.busy = false;
+    dealBtn.disabled = false;
+    clearBtn.disabled = false;
+    betAreas.style.pointerEvents = 'auto';
+
+    if(state.balance <= 0){
+      state.balance = 10000;
+      updateBetDisplay();
+      flashMessage('자금이 모두 소진되어 10,000으로 자동 초기화되었습니다');
+    }
+  }
+
+  function renderHistory(){
+    if(state.history.length === 0){
+      historyList.innerHTML = '<div class="history-empty">아직 기록이 없습니다</div>';
+      return;
+    }
+    const labelMap = { player: '플레이어', banker: '뱅커', tie: '타이' };
+    historyList.innerHTML = state.history.map(h => {
+      let netClass = 'push';
+      let netText = '베팅 없음';
+      if(h.staked > 0){
+        if(h.net > 0){ netClass = 'win'; netText = '+' + fmt(h.net); }
+        else if(h.net < 0){ netClass = 'lose'; netText = fmt(h.net); }
+        else { netClass = 'push'; netText = '±0'; }
+      }
+      return `<div class="history-item">
+        <span class="h-round">#${h.round}</span>
+        <span class="h-outcome ${h.outcome}">${labelMap[h.outcome]}</span>
+        <span class="h-cards">${h.pTotal} : ${h.bTotal}</span>
+        <span class="h-net ${netClass}">${netText}</span>
+      </div>`;
+    }).join('');
+  }
+
+  dealBtn.addEventListener('click', dealRound);
+
+  updateBetDisplay();
+  renderHistory();
+})();
+</script>
+</body>
+</html>
